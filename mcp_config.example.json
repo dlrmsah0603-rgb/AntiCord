@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "discord-bridge": {
+      "command": "C:\\Users\\dlrms\\PROJECTS\\AntiCord\\.venv\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\dlrms\\PROJECTS\\AntiCord\\discord_mcp_bridge.py"
+      ],
+      "timeoutSeconds": 600
+    }
+  }
+}
