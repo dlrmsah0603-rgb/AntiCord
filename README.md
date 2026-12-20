@@ -85,14 +85,14 @@ python -m venv .venv
 
 아래 항목은 실제 테스트용 Discord 봇·비공개 테스트 채널 및 Antigravity IDE 세션에서 직접 확인해야 합니다.
 
-- [ ] MCP 서버 정상 시작 및 Antigravity IDE 실제 연결
-- [ ] Discord 승인(허용) 및 거부 왕복
-- [ ] 객관식 질문 버튼 및 직접 입력 Modal 왕복
-- [ ] 모바일 Discord에서 Modal 답변 미리보기 멘션 차단 확인
-- [ ] 실제 타임아웃 시 자동 거부(Fail-Closed) 및 `Web 열기` 버튼 활성 유지 확인
-- [ ] 승인 대기 중 Antigravity Stop 버튼 취소 및 UI 정리 확인
-- [ ] 실제 Gateway 단절·재연결 시 Fail-Closed 및 복구 확인
-- [ ] 진행률 메시지 수정 시 `ProgressLinkView` 링크 버튼 유지 여부 확인
-- [ ] `completed`/`failed` 후 동일 `task_id` 재호출 시 새 메시지 생성 확인
-- [ ] 동시 다중 승인 요청 병렬 처리 확인
-- [ ] `APPROVAL_TIMEOUT_SEC` 사용자 환경변수 적용 및 `timeoutSeconds=600` 동작 확인
+- [x] MCP 서버 정상 시작 및 Antigravity IDE 실제 연결
+- [x] Discord 승인(허용) 및 거부 왕복
+- [x] 객관식 질문 버튼 및 직접 입력 Modal 왕복
+- [x] 모바일 Discord에서 Modal 답변 미리보기 멘션 차단 확인
+- [x] 실제 타임아웃 시 자동 거부(Fail-Closed) 및 `Web 열기` 버튼 활성 유지 확인
+- [x] 승인 대기 중 Antigravity Stop 버튼 취소 및 UI 정리 확인
+- [x] 실제 Gateway 단절·재연결 시 Fail-Closed 및 복구 확인
+- [x] 진행률 메시지 수정 시 `ProgressLinkView` 링크 버튼 유지 여부 확인
+- [x] `completed`/`failed` 후 동일 `task_id` 재호출 시 새 메시지 생성 확인
+- [x] 동시 다중 승인 요청 병렬 처리 확인
+- [x] `APPROVAL_TIMEOUT_SEC` 사용자 환경변수 적용 및 `timeoutSeconds=600` 동작 확인

@@ -142,6 +142,9 @@ MAX_PROGRESS_CACHE = 50
 progress_messages: Dict[str, discord.Message] = {}
 progress_cache_lock = asyncio.Lock()
 
+MAX_PENDING_UI_UPDATES = 50
+pending_ui_updates: Dict[int, tuple[discord.Message, str, discord.ui.View]] = {}
+
 intents = discord.Intents.default()
 bot = commands.Bot(command_prefix="!", intents=intents)
 bot_start_lock = asyncio.Lock()
@@ -157,16 +160,26 @@ def _fail_all_pending(reason: str) -> None:
     pending_meta.clear()
 
 
+def _schedule_ui_update_flush() -> None:
+    if not pending_ui_updates:
+        return
+    flush_task = asyncio.create_task(_flush_pending_ui_updates())
+    background_tasks.add(flush_task)
+    flush_task.add_done_callback(background_tasks.discard)
+
+
 @bot.event
 async def on_ready():
     print(f"[Discord Bridge] Connected as {bot.user}", file=sys.stderr)
     bot_connected_event.set()
+    _schedule_ui_update_flush()
 
 
 @bot.event
 async def on_resumed():
     print("[Discord Bridge] Gateway session resumed.", file=sys.stderr)
     bot_connected_event.set()
+    _schedule_ui_update_flush()
 
 
 @bot.event
@@ -237,6 +250,43 @@ async def ensure_bot_ready() -> None:
         raise RuntimeError("Discord 게이트웨이 연결 시간 초과 (15초)")
 
 
+def _enqueue_ui_update(
+    msg: discord.Message,
+    content: str,
+    view: discord.ui.View,
+) -> None:
+    key = getattr(msg, "id", None) or id(msg)
+    pending_ui_updates[key] = (msg, content, view)
+    while len(pending_ui_updates) > MAX_PENDING_UI_UPDATES:
+        oldest_key = next(iter(pending_ui_updates))
+        pending_ui_updates.pop(oldest_key, None)
+
+
+async def _flush_pending_ui_updates() -> None:
+    for key, (msg, content, view) in list(pending_ui_updates.items()):
+        try:
+            await asyncio.wait_for(
+                msg.edit(
+                    content=content,
+                    view=view,
+                    allowed_mentions=discord.AllowedMentions.none(),
+                ),
+                timeout=5.0,
+            )
+            pending_ui_updates.pop(key, None)
+        except (discord.NotFound, discord.Forbidden) as e:
+            pending_ui_updates.pop(key, None)
+            print(
+                f"[Discord Bridge] Info: 대기 중 UI 업데이트 폐기 ({e})",
+                file=sys.stderr,
+            )
+        except Exception as e:
+            print(
+                f"[Discord Bridge] Warning: 대기 중 UI 업데이트 재시도 실패 ({e})",
+                file=sys.stderr,
+            )
+
+
 async def safe_edit_message(
     msg: Optional[discord.Message],
     content: str,
@@ -256,9 +306,15 @@ async def safe_edit_message(
                 ),
                 timeout=5.0,
             )
-        except Exception as e:
+        except (discord.NotFound, discord.Forbidden) as e:
             print(
                 f"[Discord Bridge] Warning: 메시지 상태 업데이트 실패 ({e})",
+                file=sys.stderr,
+            )
+        except Exception as e:
+            _enqueue_ui_update(msg, content, view)
+            print(
+                f"[Discord Bridge] Warning: 메시지 상태 업데이트 실패, 재연결 시 재시도 ({e})",
                 file=sys.stderr,
             )
 

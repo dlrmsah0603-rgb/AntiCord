@@ -210,6 +210,7 @@ class TestViewsAndTools(unittest.IsolatedAsyncioTestCase):
         bridge.pending_requests.clear()
         bridge.pending_meta.clear()
         bridge.progress_messages.clear()
+        bridge.pending_ui_updates.clear()
         bridge.background_tasks.clear()
         bridge.bot_connected_event.set()
         bridge.bot_task = None
@@ -231,6 +232,7 @@ class TestViewsAndTools(unittest.IsolatedAsyncioTestCase):
         bridge.pending_requests.clear()
         bridge.pending_meta.clear()
         bridge.progress_messages.clear()
+        bridge.pending_ui_updates.clear()
         bridge.bot_connected_event.clear()
         bridge.bot_task = None
 
@@ -395,6 +397,32 @@ class TestViewsAndTools(unittest.IsolatedAsyncioTestCase):
             )
             res2 = await task2
             self.assertTrue(res2["approved"])
+
+    async def test_safe_edit_message_retries_on_reconnect(self):
+        msg = _make_message()
+        msg.edit = AsyncMock(side_effect=[OSError("Network unreachable"), None])
+        view = bridge.ApprovalView("req-retry")
+
+        await bridge.safe_edit_message(msg, "⚠️ **통신 오류로 자동 거부됨**", view)
+        self.assertEqual(len(bridge.pending_ui_updates), 1)
+
+        await bridge.on_resumed()
+        if bridge.background_tasks:
+            await asyncio.gather(*list(bridge.background_tasks), return_exceptions=True)
+
+        self.assertEqual(len(bridge.pending_ui_updates), 0)
+        self.assertEqual(msg.edit.await_count, 2)
+
+        # Permanent error (NotFound) must not be queued for retry
+        msg_404 = _make_message()
+        msg_404.edit = AsyncMock(
+            side_effect=discord.NotFound(
+                response=MagicMock(status=404, reason="Not Found"),
+                message="Unknown Message",
+            )
+        )
+        await bridge.safe_edit_message(msg_404, "closed", bridge.ApprovalView("req-404"))
+        self.assertEqual(len(bridge.pending_ui_updates), 0)
 
     async def test_ask_user_option_button_and_modal(self):
         with (
