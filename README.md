@@ -55,9 +55,9 @@ python -m venv .venv
 {
   "mcpServers": {
     "discord-bridge": {
-      "command": "C:\\Users\\dlrms\\PROJECTS\\AntiCord\\.venv\\Scripts\\python.exe",
+      "command": "C:\\path\\to\\AntiCord\\.venv\\Scripts\\python.exe",
       "args": [
-        "C:\\Users\\dlrms\\PROJECTS\\AntiCord\\discord_mcp_bridge.py"
+        "C:\\path\\to\\AntiCord\\discord_mcp_bridge.py"
       ],
       "timeoutSeconds": 600
     }
