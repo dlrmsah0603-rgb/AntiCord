@@ -661,6 +661,36 @@ class TestViewsAndTools(unittest.IsolatedAsyncioTestCase):
             after = await bridge.list_pending_requests()
             self.assertEqual(after["pending_count"], 0)
 
+    async def test_project_name_included_in_embeds_and_pending(self):
+        with (
+            patch.object(bridge, "ensure_bot_ready", AsyncMock()),
+            patch.object(bridge.bot, "get_channel", return_value=self.channel),
+        ):
+            t_app = asyncio.create_task(
+                bridge.request_approval(
+                    "요약", "scope/a.py", "LOW", project_name="AntiCord"
+                )
+            )
+            t_ask = asyncio.create_task(
+                bridge.ask_user("질문", ["A"], project_name="AntiCord")
+            )
+            await bridge.notify_progress(
+                "proj-task", "빌드", "in_progress", 50, project_name="AntiCord"
+            )
+            await asyncio.sleep(0.05)
+
+            titles = [m.sent_kwargs["embed"].title for m in self.sent_messages]
+            self.assertTrue(any("[AntiCord] 작업 승인 요청" in t for t in titles))
+            self.assertTrue(any("[AntiCord] 에이전트 질문" in t for t in titles))
+            self.assertTrue(any("[AntiCord] 빌드" in t for t in titles))
+
+            snap = await bridge.list_pending_requests()
+            self.assertEqual({item["project"] for item in snap["pending"]}, {"AntiCord"})
+
+            t_app.cancel()
+            t_ask.cancel()
+            await asyncio.gather(t_app, t_ask, return_exceptions=True)
+
 
 class TestMcpStdioHandshake(unittest.TestCase):
     def test_stdio_initialize_and_list_tools(self):
