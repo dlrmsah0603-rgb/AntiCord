@@ -56,6 +56,25 @@ sequenceDiagram
 | `notify_progress` | 동일 `task_id`의 기존 Discord Embed를 제자리에서 수정해 진행률 바를 갱신합니다 (`in_progress`, `waiting`, `completed`, `failed`). |
 | `list_pending_requests` | 대기 중인 승인/질문의 ID prefix, 유형, 요약, 경과 시간, 봇 연결 상태 및 타임아웃 설정값을 조회합니다. |
 
+## Discord로 오는 알림 vs 오지 않는 알림
+
+AntiCord는 **"IDE 보안 팝업 원격 클릭기"**가 아니라, **모바일에서 진행률 · 질문 · 사전 확인을 받는 보조 알림 브리지**입니다.
+
+### 오는 알림 (에이전트가 MCP 도구 호출)
+| 상황 | 도구 | 표시 형태 |
+| --- | --- | --- |
+| 긴 작업 · 다단계 작업 진행/완료/실패 | `notify_progress` | 진행률 바 Embed (동일 `task_id` 수정) |
+| 구조 변경 · 파일 삭제 · 외부 배포 · `git push` · 병합 전 | `request_approval` | 허용 / 거부 버튼 (미응답 시 자동 거부) |
+| 의사결정 분기점 · 방향 선택 | `ask_user` | 최대 4개 객관식 버튼 + 직접 입력 Modal |
+
+### 오지 않는 알림
+- **Antigravity IDE 내장 권한 팝업 (`Allow ...?`)** — 터미널 `BypassSandbox: true` 실행 승인 창, MCP 도구 최초 실행 허용 창 등 IDE 자체 보안 계층은 Discord로 전달되지 않으며 대체할 수 없습니다.
+- **단순 질의응답 · 짧은 조회/수정** — Global Rules 기준에 걸리지 않고 별도로 Discord 알림을 요청하지 않은 가벼운 작업.
+- **외부에서 먼저 시작한 작업** — Discord에서 메시지를 보내 Antigravity 세션을 새로 여는 구조는 지원하지 않습니다.
+
+> [!TIP]
+> `discord-bridge`의 4개 도구(`notify_progress`, `request_approval`, `ask_user`, `list_pending_requests`) 최초 호출 시 뜨는 IDE의 `Allow using this MCP tool?` 팝업에서 **`3. Yes, and always allow`**를 한 번 선택해 두면, 이후에는 해당 팝업 없이 Discord로 바로 전송됩니다.
+
 ---
 
 ## 보안 · 동시성 · 복구 설계
