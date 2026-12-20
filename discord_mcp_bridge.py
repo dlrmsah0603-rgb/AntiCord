@@ -557,6 +557,7 @@ async def request_approval(
     task_summary: str,
     target_scope: str,
     risk_level: str = "MEDIUM",
+    project_name: str = "",
     ctx: Optional[Context] = None,
 ) -> dict:
     await ensure_bot_ready()
@@ -569,8 +570,14 @@ async def request_approval(
     view = ApprovalView(req_id=req_id)
     msg: Optional[discord.Message] = None
     safe_summary = sanitize_for_discord(task_summary, max_len=400, inline_code=False)
+    safe_project = sanitize_for_discord(project_name, max_len=60, inline_code=True)
+    embed_title = (
+        f"🛡️ [{safe_project}] 작업 승인 요청"
+        if safe_project
+        else "🛡️ Antigravity 작업 승인 요청"
+    )
     embed = discord.Embed(
-        title="🛡️ Antigravity 작업 승인 요청",
+        title=embed_title,
         description=safe_summary,
         color=(
             discord.Color.orange()
@@ -594,6 +601,7 @@ async def request_approval(
     pending_requests[req_id] = future
     pending_meta[req_id] = {
         "type": "approval",
+        "project": safe_project,
         "summary": safe_summary[:80],
         "created_at": time.monotonic(),
     }
@@ -637,6 +645,7 @@ async def ask_user(
     question: str,
     options: list[str],
     context_summary: str = "",
+    project_name: str = "",
 ) -> dict:
     await ensure_bot_ready()
     channel = bot.get_channel(DISCORD_CHANNEL_ID) or await bot.fetch_channel(
@@ -652,8 +661,14 @@ async def ask_user(
     view = QuestionView(req_id=req_id, sanitized_options=sanitized_options)
     msg: Optional[discord.Message] = None
     safe_question = sanitize_for_discord(question, max_len=400, inline_code=False)
+    safe_project = sanitize_for_discord(project_name, max_len=60, inline_code=True)
+    embed_title = (
+        f"❓ [{safe_project}] 에이전트 질문"
+        if safe_project
+        else "❓ Antigravity 에이전트 질문"
+    )
     embed = discord.Embed(
-        title="❓ Antigravity 에이전트 질문",
+        title=embed_title,
         description=safe_question,
         color=discord.Color.purple(),
     )
@@ -669,6 +684,7 @@ async def ask_user(
     pending_requests[req_id] = future
     pending_meta[req_id] = {
         "type": "question",
+        "project": safe_project,
         "summary": safe_question[:80],
         "created_at": time.monotonic(),
     }
@@ -708,10 +724,13 @@ async def notify_progress(
     progress_percent: int = 0,
     detail: str = "",
     mention_user: bool = False,
+    project_name: str = "",
 ) -> dict:
     safe_task_id = (
         sanitize_for_discord(task_id, max_len=40, inline_code=True) or "default-task"
     )
+    safe_project = sanitize_for_discord(project_name, max_len=60, inline_code=True)
+    safe_title = sanitize_for_discord(title, max_len=120, inline_code=True)
     norm_status = status.strip().lower()
     status_styles = {
         "in_progress": ("🔄 작업 중", discord.Color.blue()),
@@ -722,8 +741,13 @@ async def notify_progress(
     status_label, color = status_styles.get(
         norm_status, ("📌 상태", discord.Color.light_grey())
     )
+    embed_title = (
+        f"{status_label} • [{safe_project}] {safe_title}"
+        if safe_project
+        else f"{status_label} • {safe_title}"
+    )
     embed = discord.Embed(
-        title=f"{status_label} • {sanitize_for_discord(title, max_len=120, inline_code=True)}",
+        title=embed_title,
         description=(
             sanitize_for_discord(detail, max_len=400, inline_code=False)
             if detail
@@ -798,6 +822,7 @@ async def list_pending_requests() -> dict:
             {
                 "req_id_prefix": req_id[:8],
                 "type": meta["type"],
+                "project": meta.get("project", ""),
                 "summary": meta["summary"],
                 "elapsed_sec": round(now - meta["created_at"], 1),
             }
