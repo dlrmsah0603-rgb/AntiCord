@@ -5,6 +5,12 @@
 ![discord.py](https://img.shields.io/badge/discord.py-2.x-5865F2?logo=discord&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows-0078D6)
 
+---
+
+**Antigravity 모바일 앱이 출시되었습니다. 해당 앱을 사용해주시기 바랍니다.**
+
+---
+
 **Google Antigravity** 에이전트가 작업 중 필요한 **승인 · 질문 · 진행률 알림**을 내 **Discord(모바일/PC)**로 실시간 전달하고 응답을 받아오는 로컬 Python MCP 브리지입니다.
 
 > [!IMPORTANT]
